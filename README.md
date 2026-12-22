@@ -2,6 +2,9 @@
 
 把 C 语言练手项目里的扫雷（`legacy-c/`）封装、重写并打磨成的网页应用：**零运行时依赖、可安装、离线可玩**，并配齐了上架 / 发布所需的工程与文档。
 
+> 🌐 在线访问：**https://zyx0816.github.io/minesweeper-app/**（GitHub Pages，HTTPS，手机 / 电脑浏览器直接打开，可安装为 PWA）
+> 📦 源码仓库：<https://github.com/zyx0816/minesweeper-app>
+
 ![桌面端界面](docs/screenshot-desktop.png)
 
 ## 亮点
@@ -66,6 +69,7 @@ Windows 下也可以直接双击项目根目录的 **`start.bat`**：它会自�
 | `npm start` | 启动本地静态服务器（默认 `127.0.0.1:4173`） |
 | `npm test` | 运行 `node --test` 单元测试（18 项引擎 + 5 项存储） |
 | `npm run smoke` | 无头 Edge / Chrome 端到端冒烟测试（需本机有 Edge 或 Chrome） |
+| `npm run deploy` | 一键部署 / 更新到 GitHub Pages（设备码授权或 `GITHUB_TOKEN`） |
 | `npm run check` | 对所有 JS 文件执行 `node --check` 语法检查 |
 | `npm run icons` | 重新生成 `assets/icons/*.png` |
 | `npm run shots` | 用无头浏览器重新生成 `docs/screenshot-*.png` |
@@ -91,7 +95,8 @@ minesweeper-app/
 │  ├─ serve.mjs               零依赖本地静态服务器
 │  ├─ generate-icons.mjs      零依赖 PNG 图标生成器
 │  ├─ smoke.mjs               CDP 端到端冒烟测试
-│  └─ capture-screenshots.mjs 截图生成
+│  ├─ capture-screenshots.mjs 截图生成
+│  └─ deploy-github.mjs       一键部署到 GitHub Pages
 ├─ assets/
 │  ├─ favicon.svg
 │  └─ icons/                  icon-192 / icon-512 / icon-maskable-512 / apple-touch-icon
@@ -148,6 +153,15 @@ npm run smoke   # 端到端：初始渲染 / 首击 / 插旗 / 难度切换 / �
 `npm run smoke` 会临时启动本地服务器与无头 Edge / Chrome，通过 DevTools Protocol 驱动真实页面并模拟断网刷新，验证 PWA 离线能力；找不到浏览器时会提示可用 `BROWSER_PATH` 指定路径。
 
 ## 发布与上架
+
+### 已配置：一键部署到 GitHub Pages
+
+```powershell
+npm run deploy
+```
+
+脚本 `scripts/deploy-github.mjs` 会：GitHub 设备码授权（或读取环境变量 `GITHUB_TOKEN`）→ 创建 / 复用仓库 → 提交并推送到 `main`（SSH）→ 开启 GitHub Pages → 等待构建并校验公网资源。
+当前线上地址：**<https://zyx0816.github.io/minesweeper-app/>**（仓库：<https://github.com/zyx0816/minesweeper-app>）。
 
 本项目是标准 PWA：部署到 HTTPS 后即可作为网页发布，也可以用 PWABuilder 打包进 Microsoft Store / Google Play 等商店。完整检查清单与各商店提交步骤见 **[docs/PUBLISHING.md](docs/PUBLISHING.md)**。
 
