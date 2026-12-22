@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>扫雷 · Minesweeper</title>
+  <meta name="description" content="经典扫雷网页版：三种难度、首击安全、标旗与快捷展开、最佳纪录、离线可玩，可安装为应用。" />
+  <meta name="theme-color" content="#f1f5f9" id="theme-color-meta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="扫雷" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    // 尽早应用主题，避免首屏闪烁（与 src/main.js 的 resolveTheme 保持一致）
+    (function () {
+      var theme = 'light';
+      try {
+        var saved = JSON.parse(localStorage.getItem('minesweeper-app:v1') || 'null');
+        var pref = saved && saved.settings ? saved.settings.theme : null;
+        if (pref === 'light' || pref === 'dark') {
+          theme = pref;
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          theme = 'dark';
+        }
+      } catch (e) { /* 忽略损坏的本地存储 */ }
+      document.documentElement.dataset.theme = theme;
+      var meta = document.getElementById('theme-color-meta');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1220' : '#f1f5f9');
+    })();
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <img class="brand-logo" src="./assets/favicon.svg" alt="" width="40" height="40" />
+        <div class="brand-text">
+          <h1>扫雷</h1>
+          <p class="brand-sub">Minesweeper</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="install-btn" class="icon-btn install-btn" type="button" hidden title="安装到本机">
+          <span aria-hidden="true">⬇</span><span class="install-label">安装</span>
+        </button>
+        <button id="sound-btn" class="icon-btn" type="button" aria-pressed="true" aria-label="音效开关" title="音效开关">🔊</button>
+        <button id="theme-btn" class="icon-btn" type="button" aria-label="切换深色/浅色主题" title="切换主题">🌙</button>
+        <button id="help-btn" class="icon-btn" type="button" aria-label="玩法说明" title="玩法说明">❓</button>
+      </div>
+    </header>
+
+    <main class="game">
+      <div class="toolbar">
+        <div class="difficulty-group" id="difficulty-group" role="group" aria-label="难度选择"></div>
+        <button id="flag-mode-btn" class="flag-toggle" type="button" aria-pressed="false" title="标旗模式：点击格子改为插旗（适合触屏）">
+          <span aria-hidden="true">🚩</span><span>标旗模式</span>
+        </button>
+      </div>
+
+      <div class="hud" role="group" aria-label="游戏状态">
+        <div class="hud-stat" title="剩余雷数">
+          <span class="hud-icon" aria-hidden="true">🚩</span>
+          <span id="mine-count" aria-label="剩余雷数">000</span>
+        </div>
+        <button id="face-btn" class="face-btn" type="button" aria-label="新开一局" title="新开一局">🙂</button>
+        <div class="hud-stat" title="用时（秒）">
+          <span class="hud-icon" aria-hidden="true">⏱</span>
+          <span id="timer" aria-label="用时">000</span>
+        </div>
+      </div>
+
+      <div class="board-wrap" id="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="扫雷棋盘"></div>
+      </div>
+      <p class="board-hint" id="board-hint">左键翻开 · 右键标旗 · 数字上双击快捷展开 · 键盘方向键可移动</p>
+    </main>
+
+    <footer class="app-footer">
+      <span>扫雷 v1.0.0 · 本地运行，无追踪</span>
+      <nav aria-label="页脚链接">
+        <button id="footer-help-btn" class="link-btn" type="button">玩法说明</button>
+        <a href="./privacy.html">隐私政策</a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- 结果弹窗 -->
+  <dialog id="result-dialog" class="modal" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div class="result-emoji" id="result-emoji" aria-hidden="true">🎉</div>
+      <h2 id="result-title">恭喜通关！</h2>
+      <p id="result-message" class="result-message"></p>
+      <div class="modal-actions">
+        <button id="result-play-again" class="btn primary" type="button" autofocus>再来一局</button>
+        <button id="result-close" class="btn" type="button">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 玩法说明 -->
+  <dialog id="help-dialog" class="modal" aria-labelledby="help-title">
+    <div class="modal-card help-card">
+      <h2 id="help-title">玩法说明</h2>
+      <ul>
+        <li>点击格子将其翻开；翻开所有<b>非雷格</b>即获胜。</li>
+        <li>数字表示它周围 8 个格子中的地雷数量。</li>
+        <li>首次点击永远安全：首击格及其周围 8 格不会布雷。</li>
+        <li>翻开周围没有雷的空白格时，会自动展开整片空白区域（泛洪展开）。</li>
+        <li>右键（或触屏长按）可以插旗 / 取消插旗；旗子只是标记，插错旗不影响胜负判定，但快捷展开可能因此踩雷。</li>
+      </ul>
+      <h3>操作方式</h3>
+      <ul>
+        <li><b>鼠标</b>：左键翻开；右键插旗；在已翻开的数字上双击或按中键，若周围旗子数等于数字，则快捷展开周围格子。</li>
+        <li><b>触屏</b>：轻点翻开；长按插旗；也可以打开「标旗模式」，此时点击即插旗。</li>
+        <li><b>键盘</b>：方向键移动，<span class="kbd">Enter</span> / <span class="kbd">空格</span> 翻开，<span class="kbd">F</span> 插旗，<span class="kbd">C</span> 快捷展开，<span class="kbd">R</span> 重新开始。</li>
+      </ul>
+      <h3>难度与纪录</h3>
+      <ul>
+        <li>初级 9×9 / 10 雷，中级 16×16 / 40 雷，高级 16×30 / 99 雷。</li>
+        <li>最佳纪录只保存在当前浏览器的本地存储里，不会上传。</li>
+      </ul>
+      <div class="modal-actions">
+        <button id="help-close" class="btn primary" type="button">知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <p class="noscript">需要启用 JavaScript 才能游玩扫雷。</p>
+  </noscript>
+  <script>
+    // 直接双击 index.html（file://）时浏览器会拦截 ES Module，这里给出明确指引
+    if (location.protocol === 'file:') {
+      var fileWarning = document.createElement('div');
+      fileWarning.className = 'file-warning';
+      fileWarning.innerHTML =
+        '⚠️ 请不要直接双击打开本文件：先在项目目录运行 <code>npm start</code>（或双击项目里的 <code>start.bat</code>），再在浏览器访问 <code>http://127.0.0.1:4173/</code>。';
+      document.body.prepend(fileWarning);
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

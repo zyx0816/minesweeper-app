@@ -1,0 +1,20 @@
+{
+  "name": "minesweeper-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "扫雷网页版（PWA）：由 C 语言版扫雷移植并优化，可安装、离线可玩、可上架。",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs",
+    "deploy": "node scripts/deploy-github.mjs",
+    "shots": "node scripts/capture-screenshots.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "check": "node --check src/game.js && node --check src/storage.js && node --check src/audio.js && node --check src/main.js && node --check sw.js && node --check scripts/serve.mjs && node --check scripts/generate-icons.mjs && node --check scripts/smoke.mjs && node --check scripts/capture-screenshots.mjs && node --check scripts/deploy-github.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
